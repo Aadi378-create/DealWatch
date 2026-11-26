@@ -1,0 +1,64 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #151f19;
+  background: #f1f4ec;
+}
+body { margin: 0; padding: 3rem 1rem; }
+main {
+  max-width: 28rem;
+  margin: auto;
+  padding: clamp(1.25rem, 5vw, 2.5rem);
+  border: 1px solid #d1d9cb;
+  border-radius: 1rem;
+  background: #fff;
+}
+h1 { font-size: 2rem; margin-top: 0; }
+h2 { font-size: 1.2rem; }
+label, input, button { font: inherit; }
+label { display: block; margin-block: 0.75rem 0.5rem; }
+input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #656e63;
+  border-radius: 0.45rem;
+}
+.consent { display: flex; gap: 0.6rem; align-items: start; }
+button {
+  margin-block: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #21452f;
+  border-radius: 0.45rem;
+  color: white;
+  background: #21452f;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.65; cursor: default; }
+.actions button { background: white; color: #21452f; }
+#status:not(:empty) { border-top: 1px solid #d1d9cb; padding-top: 1rem; }
+[hidden] { display: none !important; }
+main:has(#account:not([hidden])) { max-width: 47rem; }
+select {
+  font: inherit;
+  width: 100%;
+  padding: 0.7rem;
+  border: 1px solid #656e63;
+  border-radius: 0.45rem;
+  color: inherit;
+  background: white;
+}
+.price-chart { list-style: none; padding: 0; }
+.price-chart li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(2rem, 1fr) 7.5rem;
+  gap: 0.6rem;
+  align-items: center;
+}
+.price-chart meter { width: 100%; }
+.price-chart li span:last-child { text-align: right; }
+@media (max-width: 25rem) {
+  .price-chart li { grid-template-columns: 5.7rem minmax(1rem, 1fr) 5.5rem; gap: 0.35rem; }
+}
+
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }

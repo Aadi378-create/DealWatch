@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.sqlite3*
+.demo/
+.venv/
+.firebase/
+*-debug.log
+.env
+.env.*
+serviceAccountKey.json
+*-firebase-adminsdk-*.json

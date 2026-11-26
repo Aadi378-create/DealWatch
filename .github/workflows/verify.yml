@@ -1,0 +1,41 @@
+name: Verify DealWatch
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: python -m pip install -r requirements-web.txt playwright==1.62.0
+      - name: Check Windows launcher syntax
+        shell: pwsh
+        run: |
+          $parseErrors = $null
+          $tokens = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+              (Resolve-Path 'scripts/start-dev.ps1').Path, [ref]$tokens, [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors) { throw ($parseErrors | Out-String) }
+      - name: Run API and Edge tests with Firebase Auth
+        shell: cmd
+        env:
+          FIREBASE_AUTH_EMULATOR_HOST: 127.0.0.1:9099
+          PYTHONPATH: .
+        run: npx.cmd --yes firebase-tools@15.37.0 emulators:exec --only auth --project demo-dealwatch "python -m unittest discover -s tests -v && python tests/browser_smoke.py"
