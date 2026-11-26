@@ -3,6 +3,7 @@ import os
 import sqlite3
 import time
 import unittest
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -118,7 +119,7 @@ class AccountIsolationTest(unittest.TestCase):
         path = self.path.with_name("legacy.sqlite3")
         store = Store(path)
         watch_id = store.add(Watch(Scope("swiggy-dineout", "legacy", "area"), min_discount_bps=4000), 1)
-        with sqlite3.connect(path) as db:
+        with closing(sqlite3.connect(path)) as db, db:
             db.execute("DROP INDEX watches_owner")
             db.execute("ALTER TABLE watches DROP COLUMN owner_uid")
         migrated = Store(path)
@@ -138,7 +139,8 @@ class EmulatorOtpTest(unittest.TestCase):
         path = "identitytoolkit.googleapis.com/v1/accounts:signInWithPhoneNumber?key=demo-key"
         with self.assertRaises(HTTPError) as failure:
             emulate_request(path, pending | {"code": "000000" if code != "000000" else "999999"})
-        self.assertEqual(failure.exception.code, 400)
+        with failure.exception as response:
+            self.assertEqual(response.code, 400)
         token = emulate_request(path, pending | {"code": code})["idToken"]
         with TemporaryDirectory() as temp:
             verifier = FirebaseVerifier("demo-dealwatch")
