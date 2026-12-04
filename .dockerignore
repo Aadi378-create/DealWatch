@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!requirements-web.txt
+!dealwatch/
+!dealwatch/**
+**/__pycache__/
