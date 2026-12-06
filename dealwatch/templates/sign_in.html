@@ -51,37 +51,28 @@
       <button id="sign-out" type="button">Sign out</button>
       <h2>New watch</h2>
       <form id="watch-form">
-        <label for="category">Category</label>
-        <select id="category">
-          <option value="food">Food</option>
-          <option value="clothing">Clothing</option>
-          <option value="grocery">Grocery</option>
-        </select>
         <label for="provider">Platform</label>
         <select id="provider">
-          {% for name, category, kind in providers %}
-          <option value="{{ name }}" data-category="{{ category }}" data-kind="{{ kind }}">
-            {{ name.replace('-', ' ').title().replace('Ajio', 'AJIO') }}
-          </option>
+          {% for key, name in platforms %}
+          <option value="{{ key }}">{{ name }}</option>
           {% endfor %}
         </select>
-        <label for="outlet" id="outlet-label">Restaurant branch ID</label>
-        <input id="outlet" maxlength="200" required>
-        <label for="context" id="context-label">Search context ID</label>
-        <input id="context" maxlength="200" required>
-        <fieldset id="checkout-fields">
-          <label for="max-total">Maximum checkout total (₹)</label>
-          <input id="max-total" type="number" min="0" max="10000000" step="0.01">
-          <label for="min-history">Minimum drop versus typical price (%)</label>
-          <input id="min-history" type="number" min="0.01" max="100" step="0.01">
+        <p id="platform-status" role="status">Live monitoring is not connected yet.</p>
+        {% if emulator %}
+        <fieldset id="sample-fields" hidden disabled>
+          <label for="deal-option">Deal to watch</label>
+          <select id="deal-option">
+            <option value="biryanis">Two biryanis · sample delivery</option>
+          </select>
+          <label for="max-total">Maximum checkout total</label>
+          <select id="max-total">
+            <option value="30000">₹300</option>
+            <option value="35000" selected>₹350</option>
+            <option value="50000">₹500</option>
+          </select>
+          <button>Save sample watch</button>
         </fieldset>
-        <fieldset id="booking-fields" hidden disabled>
-          <label for="min-discount">Minimum dining discount (%)</label>
-          <input id="min-discount" type="number" min="0" max="100" step="0.01">
-          <label for="max-fee">Maximum booking fee (₹)</label>
-          <input id="max-fee" type="number" min="0" max="10000000" step="0.01">
-        </fieldset>
-        <button>Save watch</button>
+        {% endif %}
         <p id="watch-status" role="status"></p>
       </form>
       <h2>Saved watches</h2>

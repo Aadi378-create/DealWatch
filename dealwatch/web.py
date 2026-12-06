@@ -9,9 +9,17 @@ from .firebase_auth import (
     FirebaseVerifier,
     load_configuration,
 )
-from .model import PROVIDERS, Watch, category_for
+from .model import Watch
 from .store import Store, WatchLimitReached
 from .worker import unix_now
+
+PLATFORMS = (
+    ("swiggy-food", "Swiggy"), ("swiggy-dineout", "Swiggy Dineout"),
+    ("zomato", "Zomato"), ("district", "District"), ("cinepolis", "Cinépolis"),
+    ("bookmyshow", "BookMyShow"), ("pvr", "PVR"), ("zepto", "Zepto"),
+    ("blinkit", "Blinkit"), ("amazon", "Amazon"), ("flipkart", "Flipkart"),
+    ("myntra", "Myntra"), ("ajio", "AJIO"),
+)
 
 
 def create_app(db_path=Path("dealwatch.sqlite3"), *, configuration=None, verify_token=None,
@@ -53,9 +61,7 @@ def create_app(db_path=Path("dealwatch.sqlite3"), *, configuration=None, verify_
 
     @app.get("/")
     def index():
-        return render_template("sign_in.html", emulator=bool(emulator_url), providers=[
-            (name, category_for(kind), kind) for name, kind in PROVIDERS.items()
-        ])
+        return render_template("sign_in.html", emulator=bool(emulator_url), platforms=PLATFORMS)
 
     @app.get("/auth/config")
     def client_config():

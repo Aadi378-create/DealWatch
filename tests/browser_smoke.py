@@ -54,10 +54,9 @@ def exercise_browser(page, address, db_path):
     expect(page.get_by_role("heading", name="Phone verified")).to_be_visible(timeout=30000)
 
     page.get_by_label("Platform").select_option("swiggy-food")
-    page.get_by_label("Restaurant branch ID").fill("test-branch")
-    page.get_by_label("Variant or basket reference").fill("basket-1")
-    page.get_by_label("Maximum checkout total", exact=False).fill("350")
-    page.get_by_role("button", name="Save watch").click()
+    page.get_by_label("Deal to watch").select_option("biryanis")
+    page.get_by_label("Maximum checkout total").select_option("35000")
+    page.get_by_role("button", name="Save sample watch").click()
     expect(page.get_by_text("1 saved watch", exact=True)).to_be_visible()
 
     check_fixture(db_path)

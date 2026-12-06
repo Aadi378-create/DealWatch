@@ -1,5 +1,4 @@
 const byId = (id) => document.getElementById(id);
-const category = byId("category");
 const provider = byId("provider");
 const form = byId("watch-form");
 const status = byId("watch-status");
@@ -12,19 +11,13 @@ let session;
 let selectedWatch;
 
 function updateFields() {
-  for (const option of provider.options) {
-    option.hidden = option.disabled = option.dataset.category !== category.value;
-  }
-  if (provider.selectedOptions[0]?.disabled || !provider.value) {
-    provider.value = [...provider.options].find((option) => !option.disabled).value;
-  }
-  const dineout = provider.selectedOptions[0].dataset.kind === "dineout";
-  byId("booking-fields").hidden = byId("booking-fields").disabled = !dineout;
-  byId("checkout-fields").hidden = byId("checkout-fields").disabled = dineout;
-  byId("outlet-label").textContent = {
-    food: "Restaurant branch ID", clothing: "Product ID", grocery: "Store ID",
-  }[category.value];
-  byId("context-label").textContent = dineout ? "Search area reference" : "Variant or basket reference";
+  const sample = byId("sample-fields");
+  const hasSample = Boolean(sample && provider.value === "swiggy-food");
+  if (sample) sample.hidden = sample.disabled = !hasSample;
+  byId("platform-status").textContent = hasSample
+    ? "Sample offers for local testing."
+    : "Live monitoring is not connected yet.";
+  status.textContent = "";
 }
 
 async function api(active, path, { method = "GET", body } = {}) {
@@ -142,26 +135,13 @@ async function refresh(active) {
   }
 }
 
-category.addEventListener("change", updateFields);
 provider.addEventListener("change", updateFields);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const active = session;
-  if (!active) return;
-  const submit = form.querySelector("button");
-  const dineout = provider.selectedOptions[0].dataset.kind === "dineout";
-  const inputRules = dineout
-    ? { max_booking_fee_paise: "max-fee", min_discount_bps: "min-discount" }
-    : { max_total_paise: "max-total", min_history_drop_bps: "min-history" };
-  const rules = Object.fromEntries(
-    Object.entries(inputRules)
-      .filter(([, id]) => byId(id).value !== "")
-      .map(([rule, id]) => [rule, Math.round(byId(id).valueAsNumber * 100)]),
-  );
-  if (!Object.keys(rules).length) {
-    status.textContent = "Enter at least one alert threshold.";
-    return;
-  }
+  const sample = byId("sample-fields");
+  if (!active || !sample || sample.disabled) return;
+  const submit = sample.querySelector("button");
   submit.disabled = true;
   status.textContent = "";
   try {
@@ -169,9 +149,9 @@ form.addEventListener("submit", async (event) => {
       method: "POST",
       body: {
         scope: {
-          provider: provider.value, outlet: byId("outlet").value.trim(), context: byId("context").value.trim(),
+          provider: "swiggy-food", outlet: "test-branch", context: "basket-1",
         },
-        ...rules,
+        max_total_paise: Number(byId("max-total").value),
       },
     });
     if (session === active) {
