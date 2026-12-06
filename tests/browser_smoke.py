@@ -39,10 +39,12 @@ def check_fixture(db_path):
 
 
 def exercise_browser(page, address, db_path):
-    phone = "+16505550111"
+    phone = "+919876543210"
     page.goto(address)
     expect(page.get_by_text("Local test mode", exact=False)).to_be_visible()
-    page.get_by_label("Mobile number", exact=True).fill(phone)
+    mobile = page.get_by_label("Mobile number", exact=True)
+    mobile.press_sequentially(phone[3:] + "1")
+    expect(mobile).to_have_value(phone[3:])
     page.get_by_role("checkbox").check()
     page.get_by_role("button", name="Send code").click(timeout=30000)
     code = page.get_by_label("Verification code")

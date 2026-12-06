@@ -1,20 +1,21 @@
 :root {
   color-scheme: light;
   font-family: system-ui, sans-serif;
-  color: #151f19;
-  background: #f1f4ec;
+  color: #17233a;
+  background: linear-gradient(145deg, #e0f5ef, #eef1ff 60%, #fff1df);
 }
 body { margin: 0; padding: 3rem 1rem; }
 main {
   max-width: 28rem;
   margin: auto;
   padding: clamp(1.25rem, 5vw, 2.5rem);
-  border: 1px solid #d1d9cb;
+  border: 1px solid #cbd9ef;
+  border-top: 0.35rem solid #0c7769;
   border-radius: 1rem;
   background: #fff;
 }
-h1 { font-size: 2rem; margin-top: 0; }
-h2 { font-size: 1.2rem; }
+h1 { font-size: 2rem; margin-top: 0; color: #17487a; }
+h2 { font-size: 1.2rem; color: #17487a; }
 label, input, button { font: inherit; }
 label { display: block; margin-block: 0.75rem 0.5rem; }
 input:not([type="checkbox"]) {
@@ -25,17 +26,33 @@ input:not([type="checkbox"]) {
   border-radius: 0.45rem;
 }
 .consent { display: flex; gap: 0.6rem; align-items: start; }
+.phone-field { display: flex; align-items: stretch; }
+.phone-prefix {
+  display: grid;
+  place-items: center;
+  padding-inline: 0.85rem;
+  border: 1px solid #656e63;
+  border-right: 0;
+  border-radius: 0.45rem 0 0 0.45rem;
+  color: #12564d;
+  background: #e1f5ef;
+  font-weight: 700;
+}
+.phone-field input:not([type="checkbox"]) { min-width: 0; border-radius: 0 0.45rem 0.45rem 0; }
+#phone-hint { display: block; margin-top: 0.4rem; color: #42516c; }
 button {
   margin-block: 0.6rem;
   padding: 0.6rem 0.9rem;
-  border: 1px solid #21452f;
+  border: 1px solid #0a685c;
   border-radius: 0.45rem;
   color: white;
-  background: #21452f;
+  background: #0a685c;
   cursor: pointer;
 }
 button:disabled { opacity: 0.65; cursor: default; }
-.actions button { background: white; color: #21452f; }
+.actions button { background: white; color: #0a685c; }
+#account > h2 { border-bottom: 2px solid #c6e9e1; padding-bottom: 0.4rem; }
+.price-chart meter { accent-color: #0a685c; }
 #status:not(:empty) { border-top: 1px solid #d1d9cb; padding-top: 1rem; }
 [hidden] { display: none !important; }
 main:has(#account:not([hidden])) { max-width: 47rem; }

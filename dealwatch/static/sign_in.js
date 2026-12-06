@@ -2,6 +2,7 @@ import { watchlist } from "./watchlist.js";
 
 const byId = (id) => document.getElementById(id);
 const phoneForm = byId("phone-form");
+const phone = byId("phone");
 const codeForm = byId("code-form");
 const status = byId("status");
 const resend = byId("resend");
@@ -14,7 +15,7 @@ let resendAt = 0;
 let busy = false;
 
 const messages = {
-  "auth/invalid-phone-number": "Enter a number with a country code, such as +91.",
+  "auth/invalid-phone-number": "Enter a valid 10-digit Indian mobile number.",
   "auth/invalid-verification-code": "That code is incorrect. Check the SMS and try again.",
   "auth/code-expired": "That code has expired. Request a new one.",
   "auth/session-expired": "That code has expired. Request a new one.",
@@ -76,9 +77,22 @@ async function requestCode(number) {
   }
 }
 
+phone.addEventListener("input", () => {
+  const digits = phone.value.replace(/[^0-9]/g, "").slice(0, 10);
+  if (phone.value !== digits) phone.value = digits;
+});
+
+phone.addEventListener("paste", (event) => {
+  const pasted = event.clipboardData.getData("text").replace(/[\s()-]/g, "");
+  if (/^\+91[0-9]{10}$/.test(pasted)) {
+    event.preventDefault();
+    phone.value = pasted.slice(3);
+  }
+});
+
 phoneForm.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (auth) void requestCode(byId("phone").value.trim());
+  if (auth && /^[0-9]{10}$/.test(phone.value)) void requestCode(`+91${phone.value}`);
 });
 
 resend.addEventListener("click", () => {
