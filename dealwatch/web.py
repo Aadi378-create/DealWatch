@@ -108,6 +108,15 @@ def create_app(db_path=Path("dealwatch.sqlite3"), *, configuration=None, verify_
             return {"error": "Watch not found."}, 404
         return "", 204
 
+    @app.delete("/api/account/watch-data")
+    @verified
+    def delete_account_watch_data():
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or data.get("confirm") is not True:
+            return {"error": "Confirm removal of all saved watches and watch history."}, 400
+        deleted = store.delete_account_watch_data(owner_uid=g.owner_uid)
+        return {"deleted_watches": deleted}
+
     @app.get("/api/watches/<int:watch_id>/history")
     @verified
     def history(watch_id):
