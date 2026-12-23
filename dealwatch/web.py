@@ -85,7 +85,7 @@ def create_app(db_path=Path("dealwatch.sqlite3"), *, configuration=None, verify_
             watch = Watch.from_dict(data)
             if watch.interval_seconds < 900:
                 return {"error": "The minimum check interval is 15 minutes."}, 400
-            watch_id = store.add(watch, unix_now(), owner_uid=g.owner_uid, limit=20)
+            watch_id = store.add(watch, unix_now(), owner_uid=g.owner_uid, limit=20, reuse_identical=True)
         except (ValueError, TypeError, KeyError):
             return {"error": "Invalid watch configuration."}, 400
         except WatchLimitReached:
