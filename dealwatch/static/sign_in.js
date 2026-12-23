@@ -1,4 +1,5 @@
 import { watchlist } from "./watchlist.js";
+import { isForeground, onForeground } from "./foreground.js";
 
 const byId = (id) => document.getElementById(id);
 const phoneForm = byId("phone-form");
@@ -13,6 +14,8 @@ let confirmation;
 let requestedPhone;
 let resendAt = 0;
 let busy = false;
+let pendingUser = null;
+let verificationInFlight = false;
 
 const messages = {
   "auth/invalid-phone-number": "Enter a valid 10-digit Indian mobile number.",
@@ -146,6 +149,7 @@ async function start() {
   await firebaseAuth.setPersistence(client, firebaseAuth.browserSessionPersistence);
   auth = client;
   firebaseAuth.onIdTokenChanged(auth, async (user) => {
+    pendingUser = user;
     if (!user) {
       backToPhone();
       watchlist.disconnect();
@@ -153,9 +157,19 @@ async function start() {
       byId("account").hidden = true;
       return;
     }
+    await verifyPendingUser();
+  });
+  async function verifyPendingUser() {
+    if (!pendingUser || !isForeground() || verificationInFlight) return;
+    const user = pendingUser;
+    pendingUser = null;
+    verificationInFlight = true;
     try {
       const headers = { Authorization: `Bearer ${await user.getIdToken()}` };
+      if (auth.currentUser?.uid !== user.uid) return;
+      if (!isForeground()) { pendingUser ||= user; return; }
       const result = await fetch("/api/session", { headers });
+      if (auth.currentUser?.uid !== user.uid) return;
       if (!result.ok) {
         if (result.status === 401) await firebaseAuth.signOut(auth);
         status.textContent = result.status === 401
@@ -176,9 +190,13 @@ async function start() {
       status.textContent = "";
       watchlist.connect(() => user.getIdToken(), user.uid);
     } catch (error) {
-      showError(error);
+      if (auth.currentUser?.uid === user.uid) showError(error);
+    } finally {
+      verificationInFlight = false;
+      if (pendingUser && isForeground()) void verifyPendingUser();
     }
-  });
+  }
+  onForeground(() => void verifyPendingUser());
   setButtons();
   window.setInterval(setButtons, 1000);
 }
