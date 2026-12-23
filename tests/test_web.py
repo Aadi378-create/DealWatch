@@ -127,6 +127,33 @@ class AccountIsolationTest(unittest.TestCase):
         for watch in (WATCH | {"owner_uid": "bob"}, WATCH | {"interval_seconds": 60}):
             self.assertEqual(self.client.post("/api/watches", headers=alice, json=watch).status_code, 400)
 
+    def test_watch_data_erasure_requires_confirmation_and_only_deletes_current_owner(self):
+        alice, bob = bearer("alice"), bearer("bob")
+        alice_id = self.client.post("/api/watches", headers=alice, json=WATCH).json["id"]
+        self.client.post("/api/watches", headers=bob, json=WATCH)
+        store = Store(self.path)
+        cli_id = store.add(Watch(Scope("swiggy-dineout", "local", "area"), min_discount_bps=4000), 1)
+        now = int(time.time())
+        _, token, _, _ = store.claim(now, 60)
+        # The CLI watch was due first; pause it to exercise Alice's actual data.
+        store.set_active(cli_id, False, now)
+        _, token, _, _ = store.claim(now, 60)
+        store.succeed(alice_id, token, now, 900, now, {"a": {"title": "offer"}},
+                      source="test", prices={"a": ("example", 49900)})
+        self.assertTrue(self.client.get("/api/alerts", headers=alice).json)
+        path = "/api/account/watch-data"
+        self.assertEqual(self.client.delete(path, json={"confirm": True}).status_code, 401)
+        self.assertEqual(self.client.delete(path, headers=alice, json={"confirm": "true"}).status_code, 400)
+        self.assertEqual(self.client.delete(path, headers=alice, json={"confirm": True, "owner_uid": "bob"}).json,
+                         {"deleted_watches": 1})
+        self.assertEqual(self.client.get("/api/watches", headers=alice).json, [])
+        self.assertEqual(self.client.get("/api/alerts", headers=alice).json, [])
+        self.assertEqual(self.client.get(f"/api/watches/{alice_id}/history", headers=alice).json, [])
+        self.assertEqual(len(self.client.get("/api/watches", headers=bob).json), 1)
+        self.assertEqual(store.watches()[0]["id"], cli_id)
+        self.assertEqual(self.client.delete(path, headers=alice, json={"confirm": True}).json,
+                         {"deleted_watches": 0})
+
     def test_legacy_schema_migration_preserves_unowned_watches(self):
         path = self.path.with_name("legacy.sqlite3")
         store = Store(path)
