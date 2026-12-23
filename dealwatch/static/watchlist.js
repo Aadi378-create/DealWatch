@@ -135,6 +135,29 @@ async function refresh(active) {
   }
 }
 
+const deletion = byId("delete-watch-data");
+const deletionStatus = byId("delete-watch-status");
+deletion.addEventListener("click", async () => {
+  const active = session;
+  if (!active || deletion.disabled || !window.confirm(
+    "Delete all saved watches and their associated alerts and price history? This cannot be undone."
+  )) return;
+  deletion.disabled = true;
+  deletionStatus.textContent = "";
+  try {
+    await api(active, "/api/account/watch-data", { method: "DELETE", body: { confirm: true } });
+    if (session !== active) return;
+    selectedWatch = undefined;
+    history.hidden = true;
+    series.replaceChildren();
+    deletionStatus.textContent = "Saved watch data removed from the active database.";
+    await refresh(active);
+  } catch (error) {
+    if (session === active) deletionStatus.textContent = error.message;
+  } finally {
+    deletion.disabled = false;
+  }
+});
 provider.addEventListener("change", updateFields);
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -177,6 +200,7 @@ export const watchlist = {
     session = undefined;
     selectedWatch = undefined;
     status.textContent = "";
+    deletionStatus.textContent = "";
     history.hidden = true;
     series.replaceChildren();
     saved.replaceChildren();
