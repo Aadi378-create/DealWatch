@@ -1,3 +1,4 @@
+import { isForeground, onForeground } from "./foreground.js";
 const byId = (id) => document.getElementById(id);
 const provider = byId("provider");
 const form = byId("watch-form");
@@ -9,6 +10,9 @@ const series = byId("history-series");
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 let session;
 let selectedWatch;
+let backgroundRefresh = null;
+let activeRefreshes = 0;
+let foregroundRefreshPending = false;
 
 function updateFields() {
   const sample = byId("sample-fields");
@@ -20,11 +24,13 @@ function updateFields() {
   status.textContent = "";
 }
 
-async function api(active, path, { method = "GET", body } = {}) {
+async function api(active, path, { method = "GET", body, background = false } = {}) {
+  const token = await active.getToken();
+  if (background && (!isForeground() || session !== active)) throw new DOMException("Refresh paused", "AbortError");
   const response = await fetch(path, {
     method,
     headers: {
-      Authorization: `Bearer ${await active.getToken()}`,
+      Authorization: `Bearer ${token}`,
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -91,11 +97,13 @@ async function showHistory(active, watch) {
   }
 }
 
-async function refresh(active) {
+async function refresh(active, background = false) {
+  if (background && !isForeground()) return;
+  activeRefreshes++;
   try {
     const [watches, inbox] = await Promise.all([
-      api(active, "/api/watches"),
-      api(active, "/api/alerts"),
+      api(active, "/api/watches", { background }),
+      api(active, "/api/alerts", { background }),
     ]);
     if (session !== active) return;
     byId("summary").textContent = `${watches.length} saved ${watches.length === 1 ? "watch" : "watches"}`;
@@ -131,9 +139,26 @@ async function refresh(active) {
       return textElement("li", parts.join(" · "));
     });
   } catch (error) {
-    if (session === active) status.textContent = error.message;
+    if (session === active && !(background && error.name === "AbortError")) status.textContent = error.message;
+  } finally {
+    activeRefreshes--;
+    if (foregroundRefreshPending && !backgroundRefresh && !activeRefreshes) requestForegroundRefresh();
   }
 }
+
+// DealWatch has no periodic browser fetch loop. Refresh once after a real
+// transition to foreground, coalescing it with any refresh already in flight.
+function requestForegroundRefresh() {
+  if (!session || !isForeground()) return;
+  if (backgroundRefresh || activeRefreshes) { foregroundRefreshPending = true; return; }
+  foregroundRefreshPending = false;
+  const active = session;
+  backgroundRefresh = refresh(active, true).finally(() => {
+    backgroundRefresh = null;
+    if (foregroundRefreshPending) requestForegroundRefresh();
+  });
+}
+onForeground(requestForegroundRefresh);
 
 const deletion = byId("delete-watch-data");
 const deletionStatus = byId("delete-watch-status");
@@ -194,10 +219,11 @@ export const watchlist = {
   connect(getToken, uid) {
     if (session?.uid === uid) return;
     session = { getToken, uid };
-    void refresh(session);
+    requestForegroundRefresh();
   },
   disconnect() {
     session = undefined;
+    foregroundRefreshPending = false;
     selectedWatch = undefined;
     status.textContent = "";
     deletionStatus.textContent = "";
