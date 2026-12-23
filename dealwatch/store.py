@@ -83,8 +83,16 @@ class Store:
             db.execute("BEGIN IMMEDIATE")
             yield db
 
-    def add(self, watch, now, *, owner_uid=None, limit=None):
+    def add(self, watch, now, *, owner_uid=None, limit=None, reuse_identical=False):
+        config = json.dumps(asdict(watch))
         with self.write() as db:
+            if reuse_identical:
+                existing = db.execute(
+                    "SELECT id FROM watches WHERE owner_uid IS ? AND config = ? ORDER BY id LIMIT 1",
+                    (owner_uid, config),
+                ).fetchone()
+                if existing is not None:
+                    return existing["id"]
             if limit is not None:
                 count = db.execute(
                     "SELECT COUNT(*) FROM watches WHERE owner_uid IS ?", (owner_uid,),
@@ -93,7 +101,7 @@ class Store:
                     raise WatchLimitReached
             return db.execute(
                 "INSERT INTO watches(config, provider, next_check, owner_uid) VALUES (?, ?, ?, ?)",
-                (json.dumps(asdict(watch)), watch.scope.provider, now, owner_uid),
+                (config, watch.scope.provider, now, owner_uid),
             ).lastrowid
 
     def set_active(self, watch_id, active, now, *, owner_uid=None):
