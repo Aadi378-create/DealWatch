@@ -142,6 +142,7 @@ form.addEventListener("submit", async (event) => {
   const sample = byId("sample-fields");
   if (!active || !sample || sample.disabled) return;
   const submit = sample.querySelector("button");
+  if (submit.disabled) return;
   submit.disabled = true;
   status.textContent = "";
   try {
