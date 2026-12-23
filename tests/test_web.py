@@ -110,6 +110,18 @@ class AccountIsolationTest(unittest.TestCase):
         self.assertFalse(self.client.post(f"/api/alerts/{alert_id}/ack", headers=bob).json["changed"])
         self.assertTrue(self.client.post(f"/api/alerts/{alert_id}/ack", headers=alice).json["changed"])
 
+    def test_watch_retries_reuse_identical_rule_without_cross_account_sharing(self):
+        alice, bob = bearer("alice"), bearer("bob")
+        first = self.client.post("/api/watches", headers=alice, json=WATCH)
+        retry = self.client.post("/api/watches", headers=alice, json=WATCH)
+        other = self.client.post("/api/watches", headers=bob, json=WATCH)
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(retry.json, first.json)
+        self.assertNotEqual(other.json["id"], first.json["id"])
+        self.assertEqual(len(self.client.get("/api/watches", headers=alice).json), 1)
+        changed = self.client.post("/api/watches", headers=alice, json=WATCH | {"min_discount_bps": 4500})
+        self.assertNotEqual(changed.json["id"], first.json["id"])
+
     def test_client_cannot_supply_owner_or_schedule_high_frequency(self):
         alice = bearer("alice")
         for watch in (WATCH | {"owner_uid": "bob"}, WATCH | {"interval_seconds": 60}):
