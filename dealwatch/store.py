@@ -119,6 +119,14 @@ class Store:
                 "DELETE FROM watches WHERE id = ? AND owner_uid IS ?", (watch_id, owner_uid),
             ).rowcount)
 
+    def delete_account_watch_data(self, *, owner_uid):
+        if not isinstance(owner_uid, str) or not owner_uid:
+            raise ValueError("A verified owner is required")
+        with self.write() as db:
+            return db.execute(
+                "DELETE FROM watches WHERE owner_uid = ?", (owner_uid,),
+            ).rowcount
+
     def claim(self, now, lease_seconds):
         with self.write() as db:
             row = db.execute(
